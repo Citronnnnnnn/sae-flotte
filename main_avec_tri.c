@@ -12,6 +12,7 @@ typedef struct flotte{
     int Etat;
 }voiture;
 
+
 int lirecsv(voiture tab[]){
     int nbvoiture = 0;
     FILE *fichier = fopen("flotte50.csv", "r");
@@ -40,7 +41,6 @@ int lirecsv(voiture tab[]){
     return nbvoiture;
 }
 
-
 void afficherFlotte(voiture tab[], int nbvoiture){
     printf("%-21s%-16s%-13s%-14s%-9s%-12s%-7s\n","Immatriculation","Categorie","Anciennete","Kilometrage","conso","Entretien","Etat");
     for(int i = 0; i < nbvoiture; i++){
@@ -53,7 +53,6 @@ void afficherFlotte(voiture tab[], int nbvoiture){
         printf(" %-5d\n", tab[i].Etat);
     }
 }
-
 
 void triRapide(voiture tab[], int debut, int fin){
     int i = debut;
@@ -79,14 +78,66 @@ void triAnciennete(voiture tab[], int nbvoiture){
     if(nbvoiture > 1){
         triRapide(tab, 0, nbvoiture - 1);}}
 
+void fusion(voiture tab[], voiture tmp[], int debut, int milieu, int fin){
+    int i = debut;
+    int j = milieu + 1;
+    int k = debut;
+
+    while(i <= milieu && j <= fin){
+        if(tab[i].Etat <= tab[j].Etat){
+            tmp[k++] = tab[i++];
+        }
+        else{
+            tmp[k++] = tab[j++];
+        }
+    }
+    while(i <= milieu){
+        tmp[k++] = tab[i++];
+    }
+    while(j <= fin){
+        tmp[k++] = tab[j++];
+    }
+    for(k = debut; k <= fin; k++){
+        tab[k] = tmp[k];
+    }
+}
+
+void triFusion(voiture tab[], voiture tmp[], int debut, int fin){
+    if(debut < fin){
+        int milieu = (debut + fin) / 2;
+        triFusion(tab, tmp, debut, milieu);
+        triFusion(tab, tmp, milieu + 1, fin);
+        fusion(tab, tmp, debut, milieu, fin);
+    }
+}
+
+void triEtat(voiture tab[], int nbvoiture){
+    if(nbvoiture > 1){
+        voiture *tmp = malloc(nbvoiture * sizeof(voiture));
+        if(tmp != NULL){
+            triFusion(tab, tmp, 0, nbvoiture - 1);
+            free(tmp);
+        }
+        else{
+            printf("Erreur : memoire insuffisante pour le tri\n");
+        }
+    }
+}
 
 int main(){
     voiture tab[100];
     int nb = lirecsv(tab);
+
     printf("Flotte avant tri\n");
     afficherFlotte(tab, nb);
+
     triAnciennete(tab, nb);
-    printf("\nFlotte par anciennete\n");
+    printf("\nFlotte par anciennete (tri rapide)\n");
     afficherFlotte(tab, nb);
+
+    triEtat(tab, nb);
+    printf("\nFlotte par etat general (tri fusion)\n");
+    afficherFlotte(tab, nb);
+
     return 0;
 }
